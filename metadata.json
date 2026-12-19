@@ -1,0 +1,6 @@
+{
+  "name": "StrongTechConsulting",
+  "description": "Cabinet de consulting technologique spécialisé en Data Analytics, Intelligence Artificielle, Automatisation et Transformation Digitale.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

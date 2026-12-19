@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "Service": {
+      "title": "Service",
+      "description": "Domaine d'expertise et prestations de conseil proposées par StrongTechConsulting.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9-]+$" },
+        "order": { "type": "number" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "shortTitle": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "prestations": { "type": "array", "description": "Liste des prestations (max 15)" },
+        "technologies": { "type": "array", "description": "Technologies maîtrisées (max 15)" },
+        "outcomes": { "type": "array", "description": "Résultats attendus (max 10)" },
+        "imageKey": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "order", "title", "shortTitle", "category", "summary", "description", "prestations", "technologies", "updatedAt"]
+    },
+    "Solution": {
+      "title": "Solution",
+      "description": "Solution numérique ou produit développé par StrongTechConsulting.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "problemSolved": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "features": { "type": "array", "description": "Fonctionnalités clés (max 12)" },
+        "technologies": { "type": "array", "description": "Stack technique (max 12)" },
+        "visualKey": { "type": "string", "maxLength": 80 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "description", "problemSolved", "features", "technologies", "published", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Projet du portfolio synchronisé depuis GitHub ou créé manuellement.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "domain": {
+          "type": "string",
+          "enum": [
+            "Data Analytics & BI",
+            "Artificial Intelligence",
+            "Web Development",
+            "SaaS Applications",
+            "Business Automation",
+            "Digital Solutions",
+            "Data Analytics",
+            "Intelligence artificielle",
+            "Développement web",
+            "Automatisation",
+            "Digitalisation",
+            "Applications SaaS"
+          ]
+        },
+        "sector": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "objectives": { "type": "string", "maxLength": 1200 },
+        "readmeExcerpt": { "type": "string", "maxLength": 2500 },
+        "features": { "type": "array", "description": "Fonctionnalités principales (max 15)" },
+        "technologies": { "type": "array", "description": "Technologies identifiées (max 15)" },
+        "languages": { "type": "array", "description": "Langages GitHub (max 15)" },
+        "topics": { "type": "array", "description": "Topics GitHub (max 15)" },
+        "results": { "type": "string", "maxLength": 800 },
+        "visualKey": { "type": "string", "maxLength": 80 },
+        "screenshotUrl": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "enum": ["github", "manual"] },
+        "githubRepoId": { "type": "number" },
+        "githubFullName": { "type": "string", "maxLength": 180 },
+        "githubUrl": { "type": "string", "maxLength": 300 },
+        "homepageUrl": { "type": "string", "maxLength": 300 },
+        "detectedDemoUrl": { "type": "string", "maxLength": 300 },
+        "demoUrl": { "type": "string", "maxLength": 300 },
+        "stars": { "type": "number" },
+        "forks": { "type": "number" },
+        "githubCreatedAt": { "type": "string", "maxLength": 40 },
+        "githubUpdatedAt": { "type": "string", "maxLength": 40 },
+        "lastSyncedAt": { "type": "string", "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["En production", "En développement", "En maintenance", "Projet expérimental", "Archivé"]
+        },
+        "productionConfirmed": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "customEditorialLocked": { "type": "boolean" },
+        "githubDeletedOrPrivate": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "domain", "description", "objectives", "features", "technologies", "isDemo", "published", "createdAt", "updatedAt"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Article éditorial du blog Insights & Technology.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 140, "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string", "minLength": 4, "maxLength": 180 },
+        "excerpt": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "content": { "type": "string", "minLength": 20, "maxLength": 12000 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "author": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "readTime": { "type": "string", "maxLength": 40 },
+        "visualKey": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "published"] },
+        "publishedDate": { "type": "string", "maxLength": 30 },
+        "seoTitle": { "type": "string", "maxLength": 180 },
+        "seoDescription": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "excerpt", "content", "category", "author", "status", "publishedDate", "createdAt", "updatedAt"]
+    },
+    "ConsultingRequest": {
+      "title": "ConsultingRequest",
+      "description": "Demande de prestation de conseil soumise par une entreprise (PII protégée).",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "company": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "sector": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "domain": {
+          "type": "string",
+          "enum": ["Data Analytics", "Intelligence artificielle", "Automatisation", "Transformation digitale", "Développement web", "Consulting informatique", "Autre"]
+        },
+        "description": { "type": "string", "minLength": 15, "maxLength": 3000 },
+        "budget": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "timeline": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "source": { "type": "string", "maxLength": 60 },
+        "status": {
+          "type": "string",
+          "enum": ["Nouvelle demande", "En cours d'analyse", "Devis envoyé", "En négociation", "Projet accepté", "Projet terminé", "Demande refusée"]
+        },
+        "internalNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "company", "email", "phone", "sector", "domain", "description", "budget", "timeline", "status", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Message envoyé depuis la page Contact (PII protégée).",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "phone": { "type": "string", "maxLength": 40 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["Nouveau", "Traité", "Archivé"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "subject", "message", "status", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Configuration publique du site (réseaux, WhatsApp, GitHub, carte, auto-sync).",
+      "type": "object",
+      "properties": {
+        "website": { "type": "string", "maxLength": 160 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "linkedinUrl": { "type": "string", "maxLength": 240 },
+        "githubUrl": { "type": "string", "maxLength": 240 },
+        "githubUsername": { "type": "string", "maxLength": 80 },
+        "githubAutoSync": { "type": "boolean" },
+        "githubLastSyncAt": { "type": "string", "maxLength": 40 },
+        "locationLabel": { "type": "string", "maxLength": 160 },
+        "mapLat": { "type": "number" },
+        "mapLng": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["website", "contactEmail", "phone", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Liste de contrôle d'accès administrateur (lecture/écriture restreintes).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Administrateurs autorisés à accéder au back-office StrongTechConsulting."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Domaines d'expertise consulting accessibles publiquement."
+    },
+    "/solutions/{solutionId}": {
+      "schema": { "$ref": "#/entities/Solution" },
+      "description": "Catalogue des solutions numériques développées par l'agence."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Portfolio de réalisations synchronisées depuis GitHub et projets personnalisés."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Articles du blog Insights & Technology."
+    },
+    "/consultingRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ConsultingRequest" },
+      "description": "Demandes de consulting soumises par les entreprises (accès admin uniquement en lecture)."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Messages de contact entrants (accès admin uniquement en lecture)."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Paramètres configurables du site (doc unique 'site')."
+    }
+  }
+}

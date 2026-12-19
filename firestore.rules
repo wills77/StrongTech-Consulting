@@ -1,0 +1,318 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'strongg768@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isSafeString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isBoundedStringArray(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || (val[0] is string && val[0].size() <= 200));
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 160 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidSlug(val) {
+      return val is string && val.size() >= 2 && val.size() <= 140 && val.matches('^[a-z0-9\\-]+$');
+    }
+
+    // ---- Entity Validation Blueprints ----
+    function isValidService(data) {
+      return data.keys().hasAll(['slug', 'order', 'title', 'shortTitle', 'category', 'summary', 'description', 'prestations', 'technologies', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'order', 'title', 'shortTitle', 'category', 'summary', 'description', 'prestations', 'technologies', 'outcomes', 'imageKey', 'updatedAt'])
+        && isValidSlug(data.slug)
+        && data.order is number && data.order >= 0 && data.order <= 100
+        && isSafeString(data.title, 2, 140)
+        && isSafeString(data.shortTitle, 2, 80)
+        && isSafeString(data.category, 2, 80)
+        && isSafeString(data.summary, 10, 400)
+        && isSafeString(data.description, 10, 2500)
+        && isBoundedStringArray(data.prestations, 15)
+        && isBoundedStringArray(data.technologies, 15)
+        && (!('outcomes' in data) || isBoundedStringArray(data.outcomes, 10))
+        && isOptionalString(data, 'imageKey', 80)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSolution(data) {
+      return data.keys().hasAll(['name', 'category', 'description', 'problemSolved', 'features', 'technologies', 'published', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'category', 'description', 'problemSolved', 'features', 'technologies', 'visualKey', 'published', 'createdAt', 'updatedAt'])
+        && isSafeString(data.name, 2, 120)
+        && isSafeString(data.category, 2, 80)
+        && isSafeString(data.description, 10, 600)
+        && isSafeString(data.problemSolved, 10, 600)
+        && isBoundedStringArray(data.features, 12)
+        && isBoundedStringArray(data.technologies, 12)
+        && isOptionalString(data, 'visualKey', 80)
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['title', 'domain', 'description', 'objectives', 'features', 'technologies', 'isDemo', 'published', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'title', 'domain', 'sector', 'description', 'objectives', 'readmeExcerpt',
+          'features', 'technologies', 'languages', 'topics', 'results', 'visualKey',
+          'screenshotUrl', 'source', 'githubRepoId', 'githubFullName', 'githubUrl',
+          'homepageUrl', 'detectedDemoUrl', 'demoUrl', 'stars', 'forks',
+          'githubCreatedAt', 'githubUpdatedAt', 'lastSyncedAt', 'status',
+          'productionConfirmed', 'featured', 'customEditorialLocked',
+          'githubDeletedOrPrivate', 'isDemo', 'published', 'createdAt', 'updatedAt'
+        ])
+        && isSafeString(data.title, 1, 160)
+        && data.domain in [
+          'Data Analytics & BI', 'Artificial Intelligence', 'Web Development',
+          'SaaS Applications', 'Business Automation', 'Digital Solutions',
+          'Data Analytics', 'Intelligence artificielle', 'Développement web',
+          'Automatisation', 'Digitalisation', 'Applications SaaS'
+        ]
+        && isOptionalString(data, 'sector', 100)
+        && isSafeString(data.description, 0, 1200)
+        && isSafeString(data.objectives, 0, 1200)
+        && isOptionalString(data, 'readmeExcerpt', 2500)
+        && isBoundedStringArray(data.features, 15)
+        && isBoundedStringArray(data.technologies, 15)
+        && (!('languages' in data) || isBoundedStringArray(data.languages, 15))
+        && (!('topics' in data) || isBoundedStringArray(data.topics, 15))
+        && isOptionalString(data, 'results', 800)
+        && isOptionalString(data, 'visualKey', 80)
+        && isOptionalString(data, 'screenshotUrl', 500)
+        && (!('source' in data) || data.source in ['github', 'manual'])
+        && isOptionalNumber(data, 'githubRepoId', 0, 99999999999)
+        && isOptionalString(data, 'githubFullName', 180)
+        && isOptionalString(data, 'githubUrl', 300)
+        && isOptionalString(data, 'homepageUrl', 300)
+        && isOptionalString(data, 'detectedDemoUrl', 300)
+        && isOptionalString(data, 'demoUrl', 300)
+        && isOptionalNumber(data, 'stars', 0, 10000000)
+        && isOptionalNumber(data, 'forks', 0, 10000000)
+        && isOptionalString(data, 'githubCreatedAt', 40)
+        && isOptionalString(data, 'githubUpdatedAt', 40)
+        && isOptionalString(data, 'lastSyncedAt', 40)
+        && (!('status' in data) || data.status in ['En production', 'En développement', 'En maintenance', 'Projet expérimental', 'Archivé'])
+        && isOptionalBool(data, 'productionConfirmed')
+        && isOptionalBool(data, 'featured')
+        && isOptionalBool(data, 'customEditorialLocked')
+        && isOptionalBool(data, 'githubDeletedOrPrivate')
+        && data.isDemo is bool
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll(['slug', 'title', 'excerpt', 'content', 'category', 'author', 'status', 'publishedDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'title', 'excerpt', 'content', 'category', 'author', 'readTime', 'visualKey', 'status', 'publishedDate', 'seoTitle', 'seoDescription', 'createdAt', 'updatedAt'])
+        && isValidSlug(data.slug)
+        && isSafeString(data.title, 4, 180)
+        && isSafeString(data.excerpt, 10, 400)
+        && isSafeString(data.content, 20, 12000)
+        && isSafeString(data.category, 2, 80)
+        && isSafeString(data.author, 2, 100)
+        && isOptionalString(data, 'readTime', 40)
+        && isOptionalString(data, 'visualKey', 80)
+        && data.status in ['draft', 'scheduled', 'published']
+        && isSafeString(data.publishedDate, 4, 30)
+        && isOptionalString(data, 'seoTitle', 180)
+        && isOptionalString(data, 'seoDescription', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConsultingRequest(data) {
+      return data.keys().hasAll(['fullName', 'company', 'email', 'phone', 'sector', 'domain', 'description', 'budget', 'timeline', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['fullName', 'company', 'email', 'phone', 'sector', 'domain', 'description', 'budget', 'timeline', 'source', 'status', 'internalNotes', 'createdAt', 'updatedAt'])
+        && isSafeString(data.fullName, 2, 120)
+        && isSafeString(data.company, 2, 140)
+        && isValidEmail(data.email)
+        && isSafeString(data.phone, 5, 40)
+        && isSafeString(data.sector, 2, 120)
+        && data.domain in ['Data Analytics', 'Intelligence artificielle', 'Automatisation', 'Transformation digitale', 'Développement web', 'Consulting informatique', 'Autre']
+        && isSafeString(data.description, 15, 3000)
+        && isSafeString(data.budget, 2, 80)
+        && isSafeString(data.timeline, 2, 80)
+        && isOptionalString(data, 'source', 60)
+        && data.status in ["Nouvelle demande", "En cours d'analyse", "Devis envoyé", "En négociation", "Projet accepté", "Projet terminé", "Demande refusée"]
+        && isOptionalString(data, 'internalNotes', 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['fullName', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['fullName', 'email', 'phone', 'subject', 'message', 'status', 'createdAt'])
+        && isSafeString(data.fullName, 2, 120)
+        && isValidEmail(data.email)
+        && isOptionalString(data, 'phone', 40)
+        && isSafeString(data.subject, 2, 160)
+        && isSafeString(data.message, 10, 2500)
+        && data.status in ['Nouveau', 'Traité', 'Archivé']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['website', 'contactEmail', 'phone', 'updatedAt'])
+        && data.keys().hasOnly(['website', 'contactEmail', 'phone', 'whatsappNumber', 'linkedinUrl', 'githubUrl', 'githubUsername', 'githubAutoSync', 'githubLastSyncAt', 'locationLabel', 'mapLat', 'mapLng', 'updatedAt'])
+        && isSafeString(data.website, 3, 160)
+        && isValidEmail(data.contactEmail)
+        && isSafeString(data.phone, 5, 40)
+        && isOptionalString(data, 'whatsappNumber', 40)
+        && isOptionalString(data, 'linkedinUrl', 240)
+        && isOptionalString(data, 'githubUrl', 240)
+        && isOptionalString(data, 'githubUsername', 80)
+        && isOptionalBool(data, 'githubAutoSync')
+        && isOptionalString(data, 'githubLastSyncAt', 40)
+        && isOptionalString(data, 'locationLabel', 160)
+        && (!('mapLat' in data) || (data.mapLat is number && data.mapLat >= -90 && data.mapLat <= 90))
+        && (!('mapLng' in data) || (data.mapLng is number && data.mapLng >= -180 && data.mapLng <= 180))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['email', 'addedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'addedAt'])
+        && isValidEmail(data.email)
+        && isOptionalString(data, 'displayName', 120)
+        && data.addedAt is timestamp;
+    }
+
+    // ---- Collection Rules ----
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isValidAdminMember(incoming()) && incoming().addedAt == request.time && isAdmin();
+      allow update: if isValidId(adminId) && isValidAdminMember(incoming()) && incoming().addedAt == existing().addedAt && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']) && isAdmin();
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if resource.data.order >= 0;
+      allow create: if isValidId(serviceId) && isValidService(incoming()) && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(serviceId) && isValidService(incoming()) && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'order', 'title', 'shortTitle', 'category', 'summary', 'description', 'prestations', 'technologies', 'outcomes', 'imageKey', 'updatedAt']) && isAdmin();
+      allow delete: if isValidId(serviceId) && isAdmin();
+    }
+
+    match /solutions/{solutionId} {
+      allow get: if isValidId(solutionId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(solutionId) && isValidSolution(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(solutionId) && isValidSolution(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'description', 'problemSolved', 'features', 'technologies', 'visualKey', 'published', 'updatedAt']) && isAdmin();
+      allow delete: if isValidId(solutionId) && isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(projectId) && isValidProject(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(projectId) && isValidProject(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly([
+        'title', 'domain', 'sector', 'description', 'objectives', 'readmeExcerpt',
+        'features', 'technologies', 'languages', 'topics', 'results', 'visualKey',
+        'screenshotUrl', 'source', 'githubRepoId', 'githubFullName', 'githubUrl',
+        'homepageUrl', 'detectedDemoUrl', 'demoUrl', 'stars', 'forks',
+        'githubCreatedAt', 'githubUpdatedAt', 'lastSyncedAt', 'status',
+        'productionConfirmed', 'featured', 'customEditorialLocked',
+        'githubDeletedOrPrivate', 'isDemo', 'published', 'updatedAt'
+      ]) && isAdmin();
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isValidId(articleId) && isValidArticle(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(articleId) && isValidArticle(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'title', 'excerpt', 'content', 'category', 'author', 'readTime', 'visualKey', 'status', 'publishedDate', 'seoTitle', 'seoDescription', 'updatedAt']) && isAdmin();
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    match /consultingRequests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId)
+        && isValidConsultingRequest(incoming())
+        && incoming().status == 'Nouvelle demande'
+        && (!('internalNotes' in incoming()) || incoming().internalNotes == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isValidConsultingRequest(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'internalNotes', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().status == 'Nouveau'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && isAdmin();
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'site';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(settingId) && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['website', 'contactEmail', 'phone', 'whatsappNumber', 'linkedinUrl', 'githubUrl', 'githubUsername', 'githubAutoSync', 'githubLastSyncAt', 'locationLabel', 'mapLat', 'mapLng', 'updatedAt']) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}
